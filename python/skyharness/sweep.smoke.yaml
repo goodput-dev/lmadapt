@@ -1,0 +1,63 @@
+# Skyharness smoke sweep.
+#
+# What it exercises:
+#   1. VastProvisioner.search + create (real vast.ai REST when run
+#      without --dry-run; MockProvisioner with --dry-run).
+#   2. SshClient.wait_until_ready against the rented instance.
+#   3. RsyncClient.push to stage the local code tree.
+#   4. SSH-executed entrypoint that drives the lmadapt training loop
+#      via `scripts/run_smoke.py`.
+#   5. RsyncClient.pull to mirror the artifacts directory back.
+#   6. Mandatory try/finally teardown via the provisioner's destroy.
+#
+# Cost ceiling: $0.50 per run × 1 run = $0.50 max. The smoke script
+# exits in seconds, so the actual spend is typically ~$0.01.
+#
+# Local development (no GPU spend):
+#
+#     make smoke              # run scripts/run_smoke.py directly
+#     make sweep-smoke-dry    # mock provisioner, no real spend
+#
+# Real instance (requires VAST_API_KEY in the environment):
+#
+#     make sweep-smoke
+
+name: lmadapt-smoke
+description: |
+  End-to-end skyharness smoke test that drives a tiny vast.ai
+  instance, runs scripts/run_smoke.py with the frontier-mixture
+  policy, and tears the instance down. The actual training is
+  synthetic (no LLM forward pass, no GPU work), so the run completes
+  in seconds and exists purely to verify the orchestrator pipeline.
+
+provisioning:
+  gpu_name: RTX_4090
+  num_gpus: 1
+  max_dph_per_gpu: 0.50
+  interruptible: false
+  image: pytorch/pytorch:2.4.0-cuda12.4-cudnn9-runtime
+
+cost_bound:
+  max_total_usd: 0.50
+  max_hours_per_run: 0.10  # 6 minutes is plenty for a synthetic smoke
+
+runs:
+  - name: smoke-frontier
+    # The entrypoint runs the smoke script with the constant-θ
+    # configuration that recovers within the 0.3 tolerance.
+    # Captures the per-round JSONL trace into ./artifacts/ so
+    # SweepRunner._sync_artifacts has something to pull back.
+    entrypoint: |
+      set -e
+      mkdir -p artifacts
+      python scripts/run_smoke.py \
+        --policy frontier-mixture \
+        --bank-size 200 \
+        --rounds 20 \
+        --batch-size 16 \
+        --output artifacts/smoke-trace.jsonl \
+        --verbose
+    env:
+      LMADAPT_RUN: smoke-frontier
+    artifacts_s3_prefix: s3://lmadapt-research/skyharness-smoke/frontier
+    expected_hours: 0.05  # 3 minutes — wall-clock conservative

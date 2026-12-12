@@ -1,0 +1,24 @@
+[package]
+name = "lmadapt-cli"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "CLI tool for lmadapt"
+
+[dependencies]
+lmadapt-types = { path = "../lmadapt-types" }
+lmadapt-store = { path = "../lmadapt-store" }
+lmadapt-select = { path = "../lmadapt-select" }
+lmadapt-judge = { path = "../lmadapt-judge" }
+clap.workspace = true
+tokio.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+tracing-subscriber.workspace = true
+chrono = "0.4"
+
+[lints]
+workspace = true

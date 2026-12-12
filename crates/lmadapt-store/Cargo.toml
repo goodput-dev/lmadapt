@@ -1,0 +1,17 @@
+[package]
+name = "lmadapt-store"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Storage layer for lmadapt using sled"
+
+[dependencies]
+lmadapt-types = { path = "../lmadapt-types" }
+sled.workspace = true
+rkyv.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

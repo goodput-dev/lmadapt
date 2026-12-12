@@ -1,0 +1,45 @@
+# Pre-commit hooks for lmadapt.
+#
+# Install once:
+#   pip install pre-commit
+#   pre-commit install
+#
+# Hooks run on every `git commit`; CI runs the same checks plus the slower
+# ones (cargo test, mypy, pytest).
+
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+        exclude: '\.bib$|\.tex$'
+      - id: end-of-file-fixer
+        exclude: '\.bib$|\.tex$'
+      - id: check-merge-conflict
+      - id: check-toml
+      - id: check-yaml
+      - id: mixed-line-ending
+        args: [--fix=lf]
+
+  - repo: https://github.com/doublify/pre-commit-rust
+    rev: v1.0
+    hooks:
+      - id: fmt
+      - id: clippy
+        args: [--workspace, --all-targets, --, -D, warnings]
+
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.8.4
+    hooks:
+      - id: ruff
+        args: [--fix]
+      - id: ruff-format
+
+  - repo: local
+    hooks:
+      - id: cargo-test-fast
+        name: cargo test (lib only, fast)
+        entry: cargo test --workspace --lib --quiet
+        language: system
+        pass_filenames: false
+        types: [rust]

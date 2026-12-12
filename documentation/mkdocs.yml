@@ -1,0 +1,108 @@
+site_name: lmadapt
+site_description: Adaptive task selection for LLM training and evaluation
+repo_url: https://github.com/goodput-dev/lmadapt
+repo_name: goodput-dev/lmadapt
+
+theme:
+  name: material
+  palette:
+    - scheme: default
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-7
+        name: Switch to dark mode
+    - scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle:
+        icon: material/brightness-4
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.top
+    - navigation.indexes
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+    - content.tabs.link
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          options:
+            show_source: false
+
+markdown_extensions:
+  - pymdownx.highlight:
+      anchor_linenums: true
+      line_spans: __span
+      pygments_lang_class: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.details
+  - pymdownx.arithmatex:
+      generic: true
+  - admonition
+  - tables
+  - attr_list
+  - md_in_html
+  - toc:
+      permalink: true
+
+extra_javascript:
+  - javascripts/mathjax.js
+  - https://unpkg.com/mathjax@3/es5/tex-mml-chtml.js
+
+nav:
+  - Home: index.md
+  - Getting Started:
+    - Installation: getting-started/installation.md
+    - Quick Start: getting-started/quickstart.md
+    - Core Concepts: getting-started/concepts.md
+  - User Guide:
+    - Python Library: guides/python.md
+    - CLI Tool: guides/cli.md
+    - HTTP Server: guides/server.md
+    - Configuration: guides/configuration.md
+    - Importing Data: guides/importing-data.md
+    - Judging & Scoring: guides/judging.md
+  - Integrations:
+    - Overview: integrations/index.md
+    - TRL (Hugging Face): integrations/trl.md
+    - OpenRLHF: integrations/openrlhf.md
+    - Axolotl: integrations/axolotl.md
+  - Architecture:
+    - System Overview: architecture/overview.md
+    - Selection Algorithm: architecture/selection-algorithm.md
+    - Selection Policies: architecture/policies.md
+    - Storage Layer: architecture/storage.md
+  - Reference:
+    - Python API: reference/python-api.md
+    - REST API: reference/rest-api.md
+    - CLI Reference: reference/cli-reference.md
+    - Data Types: reference/data-types.md
+  - Advanced:
+    - Calibration: advanced/calibration.md
+    - Item Families: advanced/item-families.md
+    - Custom Judges: advanced/custom-judges.md
+    - Deployment: advanced/deployment.md
+    - Performance: advanced/performance.md
+  - FAQ: faq.md
+
+extra:
+  social:
+    - icon: fontawesome/brands/github
+      link: https://github.com/lmadapt/lmadapt

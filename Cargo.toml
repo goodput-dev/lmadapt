@@ -1,0 +1,94 @@
+[workspace]
+resolver = "2"
+members = [
+    "crates/lmadapt-types",
+    "crates/lmadapt-store",
+    "crates/lmadapt-select",
+    "crates/lmadapt-judge",
+    "crates/lmadapt-server",
+    "crates/lmadapt-cli",
+    "crates/lmadapt-py",
+]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+authors = ["Goodput <dev@goodput.dev>"]
+license = "MIT"
+repository = "https://github.com/goodput-dev/lmadapt"
+homepage = "https://goodput.dev"
+rust-version = "1.75"
+
+# ---------------------------------------------------------------------------
+# Workspace lints. Tightened to industry-grade strictness with documented
+# exceptions for known-false-positive cases (mostly PyO3 macro expansion).
+# Crates inherit via `[lints] workspace = true`.
+# ---------------------------------------------------------------------------
+[workspace.lints.rust]
+unsafe_code = "warn"
+# missing_debug_implementations is famously noisy for FFI/PyO3 wrapper
+# types and types containing trait objects (`Arc<dyn JudgeBackend>`,
+# `sled::Db`, `tokio::runtime::Runtime`). We add manual `Debug` impls
+# selectively where they carry diagnostic value; the workspace lint
+# stays off so we are not forced to derive Debug on every PyO3 binding.
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[workspace.lints.clippy]
+# Defaults: deny warnings via the CI command line; this section pre-allows
+# specific lints that fire on legitimate patterns in this codebase.
+#
+# PyO3 macro-expanded code generates `.into()` on `PyErr` (now identity
+# since PyO3 0.22) and `#[pyfunction]` constructors naturally take many
+# fields. These are not real code-quality issues in the source we write.
+useless_conversion = "allow"
+too_many_arguments = "allow"
+
+[workspace.dependencies]
+# Internal crates
+lmadapt-types = { path = "crates/lmadapt-types" }
+lmadapt-store = { path = "crates/lmadapt-store" }
+lmadapt-select = { path = "crates/lmadapt-select" }
+lmadapt-judge = { path = "crates/lmadapt-judge" }
+
+# Serialization
+rkyv = { version = "0.8" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Storage
+sled = "0.34"
+
+# Async
+tokio = { version = "1", features = ["full"] }
+async-trait = "0.1"
+futures = "0.3"
+
+# Messaging
+nng = "1"
+
+# HTTP
+axum = "0.7"
+reqwest = { version = "0.12", features = ["json"] }
+
+# Python bindings
+pyo3 = { version = "0.22", features = ["extension-module"] }
+
+# CLI
+clap = { version = "4", features = ["derive"] }
+
+# Error handling
+thiserror = "1"
+anyhow = "1"
+
+# Logging
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+
+# Utilities
+uuid = { version = "1", features = ["v4", "serde"] }
+chrono = { version = "0.4", features = ["serde"] }
+rand = "0.8"
+
+[profile.release]
+lto = true
+codegen-units = 1

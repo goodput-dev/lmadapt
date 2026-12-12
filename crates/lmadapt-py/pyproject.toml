@@ -1,0 +1,156 @@
+[build-system]
+requires = ["maturin>=1.4,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "lmadapt"
+version = "0.1.0"
+description = "Adaptive task selection for LLM training and evaluation"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [{ name = "Goodput", email = "dev@goodput.dev" }]
+requires-python = ">=3.8"
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: 3.9",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Rust",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+keywords = ["llm", "training", "evaluation", "adaptive", "irt"]
+
+[project.urls]
+Repository = "https://github.com/goodput-dev/lmadapt"
+Homepage = "https://goodput.dev"
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=7.0",
+    "pytest-asyncio>=0.21",
+    "pytest-cov>=4",
+    "maturin>=1.4",
+    "ruff>=0.8",
+    "mypy>=1.10",
+    "pydantic>=2",
+    "hypothesis>=6",
+]
+trl = ["trl>=0.7"]
+openrlhf = []
+axolotl = ["axolotl>=0.4"]
+
+[tool.maturin]
+features = ["pyo3/extension-module"]
+python-source = "python"
+module-name = "lmadapt._lmadapt_native"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+addopts = "-ra --strict-markers --strict-config"
+
+# ---------------------------------------------------------------------------
+# Ruff: lint + format. Strict by default; opt out per-file with noqa.
+# ---------------------------------------------------------------------------
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["python", "tests"]
+
+[tool.ruff.lint]
+select = [
+    "E",    # pycodestyle errors
+    "W",    # pycodestyle warnings
+    "F",    # pyflakes
+    "I",    # isort
+    "B",    # flake8-bugbear
+    "C4",   # flake8-comprehensions
+    "UP",   # pyupgrade
+    "ARG",  # unused arguments
+    "SIM",  # flake8-simplify
+    "PIE",  # flake8-pie
+    "RUF",  # ruff-specific
+    "PL",   # pylint subset
+    "PT",   # pytest style
+    "TCH",  # type-checking blocks
+    "TID",  # tidy imports
+]
+ignore = [
+    "PLR0913",  # too many arguments — common in policy / scoring APIs
+    "PLR0917",  # too many positional arguments — same reason as PLR0913
+    "PLR2004",  # magic numbers — tolerated in tests
+]
+
+[tool.ruff.lint.per-file-ignores]
+# Tests routinely use magic numbers, unused fixture args, and delay native
+# imports until inside a test function for clearer skip semantics.
+"tests/**" = ["PLR2004", "ARG001", "PLC0415"]
+# Adapter callbacks have prescribed signatures from external frameworks
+# (TRL/OpenRLHF/Axolotl); some args are unused by design.
+"python/lmadapt/adapters/**" = ["ARG002", "ARG004"]
+# Importer parsing code naturally has many branches/statements; prompts
+# inside it are user-visible text and should not be reflowed by linters.
+"python/lmadapt/importers/**" = ["PLR0912", "PLR0915", "C901", "E501"]
+
+[tool.ruff.format]
+quote-style = "double"
+indent-style = "space"
+
+# ---------------------------------------------------------------------------
+# mypy: strict on lmadapt source. Tests use looser settings.
+# ---------------------------------------------------------------------------
+[tool.mypy]
+python_version = "3.10"
+strict = true
+warn_redundant_casts = true
+warn_unused_ignores = true
+warn_return_any = true
+no_implicit_reexport = true
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+files = ["python/lmadapt"]
+mypy_path = "python"
+namespace_packages = true
+explicit_package_bases = true
+
+# Third-party libraries without type stubs we depend on.
+[[tool.mypy.overrides]]
+module = [
+    "trl.*",
+    "axolotl.*",
+    "datasets.*",
+    "transformers.*",
+    "torch.*",
+    "lmadapt._lmadapt_native",
+]
+ignore_missing_imports = true
+
+# Tests can be less strict.
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+
+# ---------------------------------------------------------------------------
+# Coverage gates — start lenient, tighten as suites grow.
+# ---------------------------------------------------------------------------
+[tool.coverage.run]
+source = ["python/lmadapt"]
+branch = true
+
+[tool.coverage.report]
+exclude_lines = [
+    "pragma: no cover",
+    "raise NotImplementedError",
+    "if TYPE_CHECKING:",
+]
+# Tightening schedule:
+#   M2: 60
+#   M4: 75
+#   M6: 85
+fail_under = 0

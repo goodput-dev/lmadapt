@@ -1,0 +1,58 @@
+# Example sweep specification — three Qwen2.5-7B GRPO runs on small math
+# data, two seeds each. Pass to `skyharness run sweep.example.yaml`.
+
+name: paper1-pilot
+description: |
+  Pilot run for the Paper 1 sample-efficiency study. Three selection
+  strategies (random, frontier-only, lmadapt-calibrated) at one seed
+  each. Designed to fit inside a $50 envelope so the orchestrator can
+  be exercised end-to-end without a real budget commitment.
+
+provisioning:
+  gpu_name: RTX_4090
+  num_gpus: 1
+  max_dph_per_gpu: 0.50
+  region: US
+  interruptible: false
+  image: pytorch/pytorch:2.4.0-cuda12.4-cudnn9-runtime
+
+cost_bound:
+  max_total_usd: 50.0
+  max_hours_per_run: 8.0
+
+runs:
+  - name: random-seed-0
+    entrypoint: |
+      python scripts/run_grpo.py \
+        --policy random \
+        --bank-name gsm8k-train \
+        --max-steps 200 \
+        --seed 0 \
+        --output-dir artifacts/random-seed-0
+    env: { LMADAPT_STRATEGY: random }
+    artifacts_s3_prefix: s3://lmadapt-research/paper1-pilot/random-seed-0
+    expected_hours: 3.0
+
+  - name: frontier-seed-0
+    entrypoint: |
+      python scripts/run_grpo.py \
+        --policy frontier-mixture \
+        --bank-name gsm8k-train \
+        --max-steps 200 \
+        --seed 0 \
+        --output-dir artifacts/frontier-seed-0
+    env: { LMADAPT_STRATEGY: frontier-mixture }
+    artifacts_s3_prefix: s3://lmadapt-research/paper1-pilot/frontier-seed-0
+    expected_hours: 3.0
+
+  - name: lmadapt-seed-0
+    entrypoint: |
+      python scripts/run_grpo.py \
+        --policy frontier-mixture \
+        --bank-name math-500 \
+        --max-steps 200 \
+        --seed 0 \
+        --output-dir artifacts/lmadapt-seed-0
+    env: { LMADAPT_STRATEGY: lmadapt }
+    artifacts_s3_prefix: s3://lmadapt-research/paper1-pilot/lmadapt-seed-0
+    expected_hours: 3.0

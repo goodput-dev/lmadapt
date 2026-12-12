@@ -1,0 +1,21 @@
+[package]
+name = "lmadapt-judge"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Pluggable judge backends for lmadapt"
+
+[dependencies]
+lmadapt-types = { path = "../lmadapt-types" }
+async-trait.workspace = true
+regex = "1"
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[lints]
+workspace = true

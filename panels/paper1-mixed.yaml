@@ -1,0 +1,53 @@
+# Paper-1 mixed-bank calibration panel.
+#
+# Calibrates (a, b) across two banks at once:
+#   - gsm8k-test  — grade-school math (b roughly in [-1.5, +0.5])
+#   - math-500    — competition math (b roughly in [-0.5, +3.5])
+#
+# Why mix? On a GSM8K-only panel the recovered b-distribution clusters
+# near -1, because every modern frontier model passes most items. The
+# Paper-1 calibration claim is that (a_i, b_i) transfers across models
+# *along the relevant ability range*. To exercise that, we need items
+# that span 5+ logits of difficulty — which only happens once you mix
+# in a competition-math bank.
+#
+# Format note: math_verifier.extract_answer accepts both GSM8K's
+# `#### <number>` and MATH-500's `\boxed{...}` patterns, so a single
+# pass through grade_completion handles both bank conventions.
+#
+# Cost discipline: same --max-rows guard as the single-bank panel.
+# Default bank-limit caps each bank at the same row count, so
+# --bank-limit 100 here yields ~200 items × 15 models = ~3000 rows.
+
+panel_name: paper1-mixed-2026q2
+bank_name:
+  - gsm8k-test
+  - math-500
+skill_tags: [math]
+max_tokens: 1024
+temperature: 0.0
+
+models:
+  # Small — calibrate the "easy" end of the ability scale.
+  - { panel_id: ministral-3-3b,    ollama_model: ministral-3:3b }
+  - { panel_id: gemma3-4b,         ollama_model: gemma3:4b }
+  - { panel_id: ministral-3-8b,    ollama_model: ministral-3:8b }
+  - { panel_id: rnj-1-8b,          ollama_model: rnj-1:8b }
+  - { panel_id: ministral-3-14b,   ollama_model: ministral-3:14b }
+  - { panel_id: gemma3-12b,        ollama_model: gemma3:12b }
+
+  # Mid — typical Paper-1 training-target capability.
+  # gpt-oss:20b excluded for the same reason as paper1-panel.yaml.
+  - { panel_id: devstral-small-2-24b,  ollama_model: devstral-small-2:24b }
+  - { panel_id: gemma3-27b,            ollama_model: gemma3:27b }
+  - { panel_id: nemotron-3-nano-30b,   ollama_model: nemotron-3-nano:30b }
+  - { panel_id: gemma4-31b,            ollama_model: gemma4:31b }
+
+  # Large — anchors the "hard" end. MATH-500 is the bank these models
+  # are supposed to fail on roughly half the time, which is exactly
+  # the regime where MMLE has its highest information.
+  - { panel_id: gpt-oss-120b,      ollama_model: gpt-oss:120b }
+  - { panel_id: devstral-2-123b,   ollama_model: devstral-2:123b }
+  - { panel_id: glm-5,             ollama_model: glm-5 }
+  - { panel_id: kimi-k2-5,         ollama_model: kimi-k2.5 }
+  - { panel_id: deepseek-v4-flash, ollama_model: deepseek-v4-flash }

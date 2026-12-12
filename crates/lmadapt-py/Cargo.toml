@@ -1,0 +1,23 @@
+[package]
+name = "lmadapt-py"
+version.workspace = true
+edition.workspace = true
+authors.workspace = true
+license.workspace = true
+description = "Python bindings for lmadapt"
+
+[lib]
+name = "_lmadapt_native"
+crate-type = ["cdylib"]
+
+[dependencies]
+lmadapt-types = { path = "../lmadapt-types" }
+lmadapt-store = { path = "../lmadapt-store" }
+lmadapt-select = { path = "../lmadapt-select" }
+lmadapt-judge = { path = "../lmadapt-judge" }
+pyo3.workspace = true
+tokio.workspace = true
+chrono.workspace = true
+
+[lints]
+workspace = true

@@ -1,0 +1,48 @@
+# Paper-1 calibration panel.
+#
+# Hits Ollama Cloud (https://ollama.com/api) with `OLLAMA_API_KEY` to
+# score every model against every item in the bank. The response
+# matrix produced feeds `lmadapt calibrate-mmle` to recover the 2PL
+# `(a, b)` parameters that the Paper-1 transferability claim depends
+# on.
+#
+# Model catalogue: the 2026 Ollama Cloud catalogue (verified
+# against /api/tags). Models picked to span the ability range
+# Paper 1 needs to calibrate items across — small (3-8B) anchors
+# the easy end; large (100B+) anchors the hard end.
+#
+# Cost discipline: scripts/run_panel.py has --max-rows as a cost
+# guard; defaults to 10000. The smoke targets in Makefile use
+# --bank-limit 10 so the cheapest probe is ~150 rows.
+
+panel_name: paper1-2026q2
+bank_name: gsm8k-test
+max_tokens: 1024
+temperature: 0.0
+
+models:
+  # Small — calibrate the "easy" end of the ability scale.
+  - { panel_id: ministral-3-3b,    ollama_model: ministral-3:3b }
+  - { panel_id: gemma3-4b,         ollama_model: gemma3:4b }
+  - { panel_id: ministral-3-8b,    ollama_model: ministral-3:8b }
+  - { panel_id: rnj-1-8b,          ollama_model: rnj-1:8b }
+  - { panel_id: ministral-3-14b,   ollama_model: ministral-3:14b }
+  - { panel_id: gemma3-12b,        ollama_model: gemma3:12b }
+
+  # Mid — typical Paper-1 training-target capability.
+  # Note: gpt-oss:20b is omitted here — verified on 2026-06-11 that
+  # Ollama Cloud returns an empty message.content for every prompt
+  # (eval_count > 0, but the tokens never surface), while the 120b
+  # variant below works correctly. Re-add 20b once Ollama fixes the
+  # 20b reasoning-channel surfacing.
+  - { panel_id: devstral-small-2-24b,  ollama_model: devstral-small-2:24b }
+  - { panel_id: gemma3-27b,            ollama_model: gemma3:27b }
+  - { panel_id: nemotron-3-nano-30b,   ollama_model: nemotron-3-nano:30b }
+  - { panel_id: gemma4-31b,            ollama_model: gemma4:31b }
+
+  # Large — anchors the "hard" end.
+  - { panel_id: gpt-oss-120b,      ollama_model: gpt-oss:120b }
+  - { panel_id: devstral-2-123b,   ollama_model: devstral-2:123b }
+  - { panel_id: glm-5,             ollama_model: glm-5 }
+  - { panel_id: kimi-k2-5,         ollama_model: kimi-k2.5 }
+  - { panel_id: deepseek-v4-flash, ollama_model: deepseek-v4-flash }

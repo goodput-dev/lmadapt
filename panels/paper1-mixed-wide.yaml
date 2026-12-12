@@ -1,0 +1,73 @@
+# Paper-1 *wide* mixed-bank calibration panel.
+#
+# Builds on `panels/paper1-mixed.yaml` (gsm8k-test + math-500) and
+# adds seven frontier-tier reasoning models to fix the high-b
+# clamping problem the first mixed run surfaced:
+#
+#   First run: 15 models × 100 items → 22 MATH-500 items where
+#   every panel model failed, so MMLE drove `b` to the +5 clamp
+#   and `a` to the 0.05 floor, marking those items as
+#   `at_boundary` in ItemDiagnostics.
+#
+# The seven additions below are picked from the 2026q2 Ollama Cloud
+# catalogue (verified via /api/tags on 2026-06-11) to plug the
+# top end of the ability range so at least one panel model passes
+# each formerly-uncalibratable item.
+#
+# Cost: 22 models × ~100 items = ~2200 cells. The frontier-tier
+# additions are larger and slower (k2-thinking and deepseek-v4-pro
+# in particular take 30-90s/call), so the run is expected to take
+# ~3h on the same --workers 2 we used for the narrow mixed run.
+# Use `--max-rows 3000` as the cost guard.
+#
+# Verification plan after the run:
+#   1. `at_boundary` count on MATH-500 should drop from 22 → < 8.
+#   2. b-median on MATH-500 should fall (more models passing means
+#      the genuine difficulty of the median item is lower).
+#   3. SE_b on the informative items should tighten because the
+#      panel size grew from 15 → 22.
+
+panel_name: paper1-mixed-wide-2026q2
+bank_name:
+  - gsm8k-test
+  - math-500
+skill_tags: [math]
+max_tokens: 1024
+temperature: 0.0
+
+models:
+  # Small — calibrate the "easy" end of the ability scale.
+  - { panel_id: ministral-3-3b,    ollama_model: ministral-3:3b }
+  - { panel_id: gemma3-4b,         ollama_model: gemma3:4b }
+  - { panel_id: ministral-3-8b,    ollama_model: ministral-3:8b }
+  - { panel_id: rnj-1-8b,          ollama_model: rnj-1:8b }
+  - { panel_id: ministral-3-14b,   ollama_model: ministral-3:14b }
+  - { panel_id: gemma3-12b,        ollama_model: gemma3:12b }
+
+  # Mid — typical Paper-1 training-target capability.
+  # gpt-oss:20b excluded (Ollama Cloud returns empty content; see
+  # panels/paper1-panel.yaml comment).
+  - { panel_id: devstral-small-2-24b, ollama_model: devstral-small-2:24b }
+  - { panel_id: gemma3-27b,           ollama_model: gemma3:27b }
+  - { panel_id: nemotron-3-nano-30b,  ollama_model: nemotron-3-nano:30b }
+  - { panel_id: gemma4-31b,           ollama_model: gemma4:31b }
+
+  # Large — original 5 from paper1-mixed.yaml; on the first run
+  # these were the *only* models with non-zero MATH-500 pass-rate
+  # above 50 %, so MMLE depends on them for the high-b anchor.
+  - { panel_id: gpt-oss-120b,         ollama_model: gpt-oss:120b }
+  - { panel_id: devstral-2-123b,      ollama_model: devstral-2:123b }
+  - { panel_id: glm-5,                ollama_model: glm-5 }
+  - { panel_id: kimi-k2-5,            ollama_model: kimi-k2.5 }
+  - { panel_id: deepseek-v4-flash,    ollama_model: deepseek-v4-flash }
+
+  # *New* frontier-tier additions to anchor the hardest items.
+  # Each model is picked from the 2026q2 Ollama Cloud catalogue;
+  # rationale per row:
+  - { panel_id: deepseek-v4-pro,      ollama_model: deepseek-v4-pro }     # 1.6T, clear upgrade over v4-flash
+  - { panel_id: kimi-k2-thinking,     ollama_model: kimi-k2-thinking }    # 1.1T reasoning variant
+  - { panel_id: glm-5-1,              ollama_model: glm-5.1 }             # 1.5T, newer than glm-5
+  - { panel_id: mistral-large-3-675b, ollama_model: mistral-large-3:675b }# 675B open frontier
+  - { panel_id: qwen3-5-397b,         ollama_model: qwen3.5:397b }        # 397B Qwen reasoning
+  - { panel_id: nemotron-3-super,     ollama_model: nemotron-3-super }    # 230B NVIDIA reasoning
+  - { panel_id: cogito-2-1-671b,      ollama_model: cogito-2.1:671b }     # 671B reasoning-branded

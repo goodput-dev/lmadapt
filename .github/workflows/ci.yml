@@ -1,0 +1,178 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+# Run only the latest commit on each ref. Older runs are cancelled on push.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+  RUST_BACKTRACE: 1
+  CARGO_INCREMENTAL: 0
+
+jobs:
+  rust-fmt:
+    name: Rust fmt
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+      - run: cargo fmt --all -- --check
+
+  rust-clippy:
+    name: Rust clippy (-D warnings)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo clippy --workspace --all-targets -- -D warnings
+
+  rust-test:
+    name: Rust test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --workspace --all-targets
+
+  rust-doc:
+    name: Rust doc (-D warnings)
+    runs-on: ubuntu-latest
+    env:
+      RUSTDOCFLAGS: -D warnings
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo doc --workspace --no-deps --document-private-items
+
+  rust-deny:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --all-features
+
+  rust-audit:
+    name: cargo-audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: rustsec/audit-check@v2
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+  python-lint:
+    name: Python ruff + mypy
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/lmadapt-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev deps
+        run: |
+          pip install --upgrade pip
+          pip install ruff mypy pydantic
+      - run: ruff check python tests
+      - run: ruff format --check python tests
+      - run: mypy --strict python/lmadapt
+
+  python-test:
+    name: Python pytest (maturin develop)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: crates/lmadapt-py
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      # `maturin develop` installs into a virtualenv, so create one.
+      - name: Create virtualenv
+        run: |
+          python -m venv .venv
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          echo "VIRTUAL_ENV=$PWD/.venv" >> "$GITHUB_ENV"
+      - name: Install maturin and dev deps
+        run: |
+          pip install --upgrade pip
+          pip install "maturin>=1.4,<2.0" pytest pytest-asyncio pytest-cov
+      - name: Build extension
+        run: maturin develop --release
+      - name: Run pytest
+        run: pytest tests --cov=python/lmadapt --cov-report=xml
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: crates/lmadapt-py/coverage.xml
+          flags: python
+          fail_ci_if_error: false
+
+  skyharness-lint-test:
+    name: Skyharness ruff + mypy + pytest
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python/skyharness
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dev deps
+        run: |
+          pip install --upgrade pip
+          pip install -e ".[dev]"
+      - run: ruff check skyharness tests
+      - run: ruff format --check skyharness tests
+      - run: mypy skyharness
+      - run: pytest tests --cov=skyharness --cov-report=xml
+      - name: Upload coverage
+        uses: codecov/codecov-action@v4
+        with:
+          files: python/skyharness/coverage.xml
+          flags: skyharness
+          fail_ci_if_error: false
+
+  ci-summary:
+    name: CI summary
+    if: always()
+    needs:
+      - rust-fmt
+      - rust-clippy
+      - rust-test
+      - rust-doc
+      - rust-deny
+      - rust-audit
+      - python-lint
+      - python-test
+      - skyharness-lint-test
+    runs-on: ubuntu-latest
+    steps:
+      - name: Fail if any required job failed
+        if: |
+          contains(needs.*.result, 'failure') ||
+          contains(needs.*.result, 'cancelled')
+        run: exit 1
